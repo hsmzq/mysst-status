@@ -1,6 +1,6 @@
 # Pemantau Uptime MySST
 
-Pemantau percuma yang menyemak sistem MySST setiap ~5 minit, menghantar notifikasi ke telefon bila sistem down/pulih, dan memaparkan dashboard (uptime %, jumlah downtime, sejarah insiden).
+Pemantau percuma yang menyemak sistem MySST setiap ~2 minit, menghantar notifikasi ke telefon bila sistem down/pulih, dan memaparkan dashboard (uptime %, jumlah downtime, sejarah insiden).
 
 Laman yang dipantau (ubah dalam `sites.json`):
 - Portal: https://mysst.customs.gov.my/
@@ -12,8 +12,8 @@ Laman yang dipantau (ubah dalam `sites.json`):
 
 | Bahagian | Fungsi |
 |---|---|
-| `.github/workflows/monitor.yml` | GitHub Actions menjalankan semakan setiap 5 minit (percuma untuk repo awam) |
-| `scripts/check.mjs` | Semak laman, rekod keputusan dalam `data/status.json`, hantar notifikasi bila status berubah |
+| `.github/workflows/monitor.yml` | GitHub Actions menjalankan semakan setiap 2 minit (satu larian panjang ~5j40m, disambung automatik) (percuma untuk repo awam) |
+| `scripts/check.mjs` | Semak laman, rekod keputusan dalam cawangan `status-data`, hantar notifikasi bila status berubah |
 | `index.html` | Dashboard, dipaparkan melalui GitHub Pages |
 | `sites.json` | Senarai laman dan had masa (10 saat) |
 
@@ -31,6 +31,5 @@ Laman yang dipantau (ubah dalam `sites.json`):
 Cipta bot melalui @BotFather, dapatkan token, hantar mesej ke bot, kemudian dapatkan `chat_id` dari `https://api.telegram.org/bot<TOKEN>/getUpdates`. Tambah secrets `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`.
 
 ## Nota
-- Jadual GitHub Actions kadang-kadang lewat beberapa minit pada waktu sibuk, jadi semakan sebenar mungkin setiap 5 hingga 15 minit.
 - Pemantau ini berjalan dari pelayan GitHub (luar Malaysia). Jika laman kerajaan menyekat IP luar negara, semua semakan akan nampak "down" dari awal; semak dashboard selepas larian pertama.
 - Data terperinci disimpan 7 hari; ringkasan harian 120 hari; 300 insiden terakhir.

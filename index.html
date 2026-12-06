@@ -76,7 +76,7 @@
     <div class="table-scroll" id="incidents"></div>
   </div>
   <footer>
-    Disemak automatik setiap ~5 minit. "Down" bermaksud laman tidak dapat dicapai, memberi ralat HTTP (cth. 500/502),
+    Disemak automatik setiap ~2 minit. "Down" bermaksud laman tidak dapat dicapai, memberi ralat HTTP (cth. 500/502),
     atau mengambil masa lebih <span id="tmo">10</span> saat. Halaman ini dikemas kini sendiri setiap minit.
   </footer>
 </main>
@@ -267,7 +267,7 @@ async function load() {
     let url = 'data/status.json';
     const m = location.hostname.match(/^([^.]+)\.github\.io$/);
     const repo = location.pathname.split('/')[1];
-    if (m && repo) url = `https://raw.githubusercontent.com/${m[1]}/${repo}/main/data/status.json`;
+    if (m && repo) url = `https://raw.githubusercontent.com/${m[1]}/${repo}/status-data/status.json`;
     const res = await fetch(url + '?_=' + Date.now(), { cache: 'no-store' });
     render(await res.json());
   } catch (e) {
