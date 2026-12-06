@@ -21,8 +21,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Lengkapkan rantaian sijil SSL (sesetengah laman tidak menghantar sijil perantara)
+        run: |
+          : > /tmp/extra-ca.pem
+          for host in $(node -e 'for (const s of require("./sites.json").sites) console.log(new URL(s.url).host)' | sort -u); do
+            leaf=$(echo | timeout 15 openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null | openssl x509 2>/dev/null) || continue
+            aia=$(echo "$leaf" | openssl x509 -noout -ext authorityInfoAccess 2>/dev/null | grep -o 'CA Issuers - URI:[^ ]*' | head -1 | sed 's/CA Issuers - URI://')
+            [ -z "$aia" ] && continue
+            echo "$host -> $aia"
+            curl -sfL --max-time 15 "$aia" -o /tmp/inter.crt || continue
+            (openssl x509 -inform DER -in /tmp/inter.crt 2>/dev/null || openssl x509 -in /tmp/inter.crt 2>/dev/null) >> /tmp/extra-ca.pem || true
+          done
+          grep -c BEGIN /tmp/extra-ca.pem || true
       - name: Semak laman
         env:
+          NODE_EXTRA_CA_CERTS: /tmp/extra-ca.pem
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
