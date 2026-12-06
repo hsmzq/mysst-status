@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status MySST</title>
+<style>
+  :root {
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --series: #257de0; --nodata: #d9d9d9;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --good-text: #006c10; --critical-text: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --series: #338ced; --nodata: #3a3a3a;
+      --good-text: #53c556; --critical-text: #ff7b72;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0; }
+  h3 { font-size: 13px; font-weight: 600; color: var(--ink2); margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .03em; }
+  .sub { color: var(--ink2); font-size: 13px; }
+  .banner { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px;
+    margin: 16px 0; background: var(--surface); border: 1px solid var(--grid); font-weight: 600; font-size: 16px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 15px; flex: none; }
+  .dot.up { background: var(--good); } .dot.down { background: var(--critical); } .dot.unk { background: var(--ink2); }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card-head a { color: var(--ink2); font-size: 13px; word-break: break-all; }
+  .pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pill.up { color: var(--good-text); border: 1px solid var(--good); }
+  .pill.down { color: var(--critical-text); border: 1px solid var(--critical); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+  .tile { border: 1px solid var(--grid); border-radius: 10px; padding: 10px 12px; }
+  .tile .k { font-size: 12px; color: var(--ink2); }
+  .tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .strip { display: flex; gap: 2px; height: 34px; align-items: stretch; }
+  .strip div { flex: 1; border-radius: 3px; background: var(--nodata); min-width: 2px; cursor: default; }
+  .strip-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin-top: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .chart-wrap { position: relative; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
+    border-radius: 8px; padding: 6px 9px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.15); display: none; z-index: 10; max-width: 260px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { font-size: 12px; color: var(--ink2); font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ongoing { color: var(--critical-text); font-weight: 600; }
+  .empty { color: var(--ink2); padding: 12px 0; }
+  .table-scroll { overflow-x: auto; }
+  @media (max-width: 600px) {
+    thead { display: none; }
+    tr { display: block; border-bottom: 1px solid var(--grid); padding: 8px 0; }
+    td { display: flex; gap: 10px; border: 0; padding: 2px 0; }
+    td::before { content: attr(data-l); color: var(--ink2); font-size: 12px; min-width: 64px; padding-top: 2px; }
+  }
+  footer { color: var(--ink2); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Status Sistem MySST</h1>
+  <div class="sub" id="updated">Memuatkan…</div>
+  <div class="banner" id="banner"><span class="dot unk">?</span><span>Memuatkan status…</span></div>
+  <div id="sites"></div>
+  <div class="card">
+    <h2>Sejarah insiden</h2>
+    <div class="table-scroll" id="incidents"></div>
+  </div>
+  <footer>
+    Disemak automatik setiap ~5 minit. "Down" bermaksud laman tidak dapat dicapai, memberi ralat HTTP (cth. 500/502),
+    atau mengambil masa lebih <span id="tmo">10</span> saat. Halaman ini dikemas kini sendiri setiap minit.
+  </footer>
+</main>
+<div id="tip"></div>
+<script>
+const DAY = 86400000;
+const tz = 'Asia/Kuala_Lumpur';
+const fmtDT = (t) => new Date(t).toLocaleString('ms-MY', { timeZone: tz, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtT = (t) => new Date(t).toLocaleTimeString('ms-MY', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+const fmtD = (d) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('ms-MY', { timeZone: tz, day: 'numeric', month: 'short', year: 'numeric' });
+const myDate = (t) => new Date(t + 8 * 3600000).toISOString().slice(0, 10);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fmtDur(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} j ${m % 60} min`;
+  return `${Math.floor(h / 24)} hari ${h % 24} j`;
+}
+const pct = (v) => v == null ? '–' : (v >= 99.995 ? '100' : v.toFixed(2)) + '%';
+
+function uptimeDays(s, n, now) {
+  let c = 0, u = 0;
+  for (let i = 0; i < n; i++) {
+    const d = s.daily[myDate(now - i * DAY)];
+    if (d) { c += d.checks; u += d.up; }
+  }
+  return c ? (u / c) * 100 : null;
+}
+function uptime24(s, now) {
+  const r = s.recent.filter((x) => now - x.t <= DAY);
+  return r.length ? (r.filter((x) => x.up).length / r.length) * 100 : null;
+}
+function downtimeIn(s, from, now) {
+  return s.incidents.reduce((sum, i) => {
+    const end = i.end ?? now;
+    return end > from ? sum + (end - Math.max(i.start, from)) : sum;
+  }, 0);
+}
+function dayColor(d) {
+  if (!d || !d.checks) return ['var(--nodata)', 'Tiada data'];
+  const p = (d.up / d.checks) * 100;
+  if (p >= 99.95) return ['var(--good)', 'Normal'];
+  if (p >= 99) return ['var(--warning)', 'Gangguan kecil'];
+  if (p >= 95) return ['var(--serious)', 'Gangguan'];
+  return ['var(--critical)', 'Gangguan besar'];
+}
+
+const tip = document.getElementById('tip');
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => (tip.style.display = 'none');
+
+function strip(s, now) {
+  const N = innerWidth < 600 ? 30 : 90;
+  let cells = '';
+  for (let i = N - 1; i >= 0; i--) {
+    const date = myDate(now - i * DAY);
+    const d = s.daily[date];
+    const [c, label] = dayColor(d);
+    const info = d && d.checks
+      ? `${label} · ${pct((d.up / d.checks) * 100)}<br>${d.checks} semakan` + (d.downMs ? ` · down ~${fmtDur(d.downMs)}` : '')
+      : label;
+    cells += `<div style="background:${c}" data-tip="<b>${fmtD(date)}</b><br>${info}"></div>`;
+  }
+  return `<h3>Uptime harian (${N} hari)</h3><div class="strip">${cells}</div>
+    <div class="strip-axis"><span>${N} hari lalu</span><span>Hari ini</span></div>
+    <div class="legend"><span style="--c:var(--good)">Normal</span><span style="--c:var(--warning)">Gangguan kecil (&lt;99.95%)</span>
+    <span style="--c:var(--serious)">Gangguan (&lt;99%)</span><span style="--c:var(--critical)">Gangguan besar (&lt;95%)</span><span style="--c:var(--nodata)">Tiada data</span></div>`;
+}
+
+const chartW = () => Math.max(280, Math.round(document.getElementById('sites').clientWidth - 34));
+function chart(s, now, id) {
+  const pts = s.recent.filter((x) => now - x.t <= DAY);
+  if (pts.length < 2) return `<h3>Masa respons (24 jam)</h3><div class="empty">Belum cukup data.</div>`;
+  const W = chartW(), H = 160, L = 44, R = 8, T = 8, B = 22;
+  const t0 = now - DAY;
+  const maxMs = Math.max(1000, ...pts.map((p) => p.ms));
+  const yMax = Math.ceil(maxMs / 1000) * 1000;
+  const x = (t) => L + ((t - t0) / DAY) * (W - L - R);
+  const y = (ms) => T + (1 - ms / yMax) * (H - T - B);
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = (yMax / 4) * i, yy = y(v);
+    grid += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(${i ? '--grid' : '--axis'})" stroke-width="1"/>
+      <text x="${L - 6}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${(v / 1000).toFixed(v % 1000 ? 1 : 0)}s</text>`;
+  }
+  for (let h = 0; h <= 24; h += W < 500 ? 12 : 6) {
+    const t = t0 + h * 3600000;
+    grid += `<text x="${x(t)}" y="${H - 4}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}" font-size="11" fill="var(--ink2)">${h === 24 ? 'Kini' : fmtT(t)}</text>`;
+  }
+  // garis terputus di mana laman down
+  let d = '', pen = false;
+  for (const p of pts) {
+    if (!p.up) { pen = false; continue; }
+    d += `${pen ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.ms).toFixed(1)}`; pen = true;
+  }
+  const downs = pts.filter((p) => !p.up).map((p) =>
+    `<circle cx="${x(p.t)}" cy="${y(0)}" r="4" fill="var(--critical)" stroke="var(--surface)" stroke-width="2"/>`).join('');
+  return `<h3>Masa respons (24 jam)</h3>
+    <div class="chart-wrap"><svg id="${id}" viewBox="0 0 ${W} ${H}">
+      ${grid}<path d="${d}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round"/>
+      ${downs}<line class="xh" y1="${T}" y2="${H - B}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>
+      <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>
+    </svg></div>
+    <div class="legend"><span style="--c:var(--series)">Masa respons</span><span style="--c:var(--critical)">Semakan gagal (down)</span></div>`;
+}
+
+function bindChart(id, s, now) {
+  const svg = document.getElementById(id);
+  if (!svg) return;
+  const pts = s.recent.filter((x) => now - x.t <= DAY);
+  const xh = svg.querySelector('.xh');
+  const W = chartW(), L = 44, R = 8, t0 = now - DAY;
+  svg.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect();
+    const vx = ((e.clientX - r.left) / r.width) * W;
+    const t = t0 + ((vx - L) / (W - L - R)) * DAY;
+    let best = pts[0];
+    for (const p of pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const bx = L + ((best.t - t0) / DAY) * (W - L - R);
+    xh.setAttribute('x1', bx); xh.setAttribute('x2', bx); xh.setAttribute('visibility', 'visible');
+    showTip(e, `<b>${fmtDT(best.t)}</b><br>` + (best.up
+      ? `✓ Normal · ${(best.ms / 1000).toFixed(2)} s`
+      : `✕ Down · ${esc(best.reason || '')}`));
+  });
+  svg.addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); hideTip(); });
+}
+
+function render(data) {
+  const now = Date.now();
+  const ids = (data.order || Object.keys(data.sites)).filter((id) => data.sites[id]);
+  document.getElementById('tmo').textContent = (data.timeoutMs || 10000) / 1000;
+  document.getElementById('updated').textContent = data.updated
+    ? `Semakan terakhir: ${fmtDT(data.updated)} (waktu Malaysia)` : 'Belum ada semakan lagi.';
+  const downSites = ids.filter((id) => data.sites[id].state === 'down');
+  const banner = document.getElementById('banner');
+  if (!ids.length) banner.innerHTML = `<span class="dot unk">?</span><span>Menunggu semakan pertama…</span>`;
+  else if (downSites.length) banner.innerHTML = `<span class="dot down">✕</span><span>Gangguan: ${downSites.map((id) => esc(data.sites[id].name)).join(', ')} sedang DOWN</span>`;
+  else banner.innerHTML = `<span class="dot up">✓</span><span>Semua sistem berfungsi seperti biasa</span>`;
+
+  document.getElementById('sites').innerHTML = ids.map((id, n) => {
+    const s = data.sites[id];
+    const up = s.state === 'up';
+    const lr = s.lastResult || {};
+    const d30 = downtimeIn(s, now - 30 * DAY, now);
+    const inc30 = s.incidents.filter((i) => (i.end ?? now) > now - 30 * DAY).length;
+    return `<div class="card">
+      <div class="card-head"><h2>${esc(s.name)}</h2><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>
+        <span class="pill ${up ? 'up' : 'down'}">${up ? '✓ Normal' : '✕ Down'}</span></div>
+      ${!up && lr.reason ? `<div class="sub" style="margin-top:6px">${esc(lr.reason)}</div>` : ''}
+      <div class="tiles">
+        <div class="tile"><div class="k">Uptime 24 jam</div><div class="v">${pct(uptime24(s, now))}</div></div>
+        <div class="tile"><div class="k">Uptime 7 hari</div><div class="v">${pct(uptimeDays(s, 7, now))}</div></div>
+        <div class="tile"><div class="k">Uptime 30 hari</div><div class="v">${pct(uptimeDays(s, 30, now))}</div></div>
+        <div class="tile"><div class="k">Jumlah downtime 30 hari</div><div class="v">${fmtDur(d30)}</div></div>
+        <div class="tile"><div class="k">Insiden 30 hari</div><div class="v">${inc30}</div></div>
+        <div class="tile"><div class="k">Masa respons terkini</div><div class="v">${lr.ms != null ? (lr.ms / 1000).toFixed(2) + ' s' : '–'}</div></div>
+      </div>
+      ${strip(s, now)}
+      ${chart(s, now, 'c' + n)}
+    </div>`;
+  }).join('');
+  ids.forEach((id, n) => bindChart('c' + n, data.sites[id], now));
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => showTip(e, el.dataset.tip));
+    el.addEventListener('pointerleave', hideTip);
+  });
+
+  const all = ids.flatMap((id) => data.sites[id].incidents.map((i) => ({ ...i, site: data.sites[id].name })))
+    .sort((a, b) => b.start - a.start).slice(0, 100);
+  document.getElementById('incidents').innerHTML = all.length
+    ? `<table><thead><tr><th>Laman</th><th>Mula</th><th>Tamat</th><th>Tempoh</th><th>Sebab</th></tr></thead><tbody>${
+      all.map((i) => `<tr><td data-l="Laman"><b>${esc(i.site)}</b></td><td data-l="Mula" class="num">${fmtDT(i.start)}</td>
+        <td data-l="Tamat" class="num">${i.end ? fmtDT(i.end) : '<span class="ongoing">Masih down</span>'}</td>
+        <td data-l="Tempoh" class="num">${fmtDur((i.end ?? now) - i.start)}</td><td data-l="Sebab">${esc(i.reason)}</td></tr>`).join('')
+    }</tbody></table>`
+    : `<div class="empty">Tiada insiden direkodkan. 👍</div>`;
+}
+
+async function load() {
+  try {
+    // Di GitHub Pages, baca terus dari repo supaya data paling baru (tanpa tunggu Pages dibina semula)
+    let url = 'data/status.json';
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    const repo = location.pathname.split('/')[1];
+    if (m && repo) url = `https://raw.githubusercontent.com/${m[1]}/${repo}/main/data/status.json`;
+    const res = await fetch(url + '?_=' + Date.now(), { cache: 'no-store' });
+    render(await res.json());
+  } catch (e) {
+    document.getElementById('updated').textContent = 'Gagal memuatkan data: ' + e.message;
+  }
+}
+load();
+setInterval(load, 60000);
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(load, 300); });
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "timeoutMs": 10000,
+  "sites": [
+    { "id": "portal", "name": "Portal MySST", "url": "https://mysst.customs.gov.my/" },
+    { "id": "login", "name": "Halaman Login MySST", "url": "https://sst01.customs.gov.my/account/login" }
+  ]
+}
