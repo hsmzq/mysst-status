@@ -31,6 +31,8 @@ async function probe(url) {
     if (e.name === 'TimeoutError' || e.name === 'AbortError')
       return { up: false, ms, code: null, reason: `Terlalu lambat (lebih ${TIMEOUT / 1000} saat)` };
     const cause = e.cause?.code || e.cause?.message || e.message;
+    if (/CERT|SIGNATURE|SSL|TLS/i.test(String(cause)))
+      return { up: false, ms, code: null, reason: `Masalah sijil SSL (${cause})` };
     return { up: false, ms, code: null, reason: `Tidak dapat dicapai (${cause})` };
   }
 }
