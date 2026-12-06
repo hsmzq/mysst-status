@@ -32,4 +32,4 @@ Cipta bot melalui @BotFather, dapatkan token, hantar mesej ke bot, kemudian dapa
 
 ## Nota
 - Pemantau ini berjalan dari pelayan GitHub (luar Malaysia). Jika laman kerajaan menyekat IP luar negara, semua semakan akan nampak "down" dari awal; semak dashboard selepas larian pertama.
-- Data terperinci disimpan 7 hari; ringkasan harian 120 hari; 300 insiden terakhir.
+- Data terperinci disimpan 2 hari; ringkasan harian 120 hari; 300 insiden terakhir.

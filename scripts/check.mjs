@@ -7,7 +7,7 @@ const CONFIG = JSON.parse(await readFile(new URL(process.env.SITES_FILE || 'site
 const STATUS_FILE = new URL(process.env.STATUS_FILE || 'data/status.json', ROOT);
 const TIMEOUT = CONFIG.timeoutMs ?? 10000;
 const RETRY_DELAY = Number(process.env.RETRY_DELAY_MS ?? 20000);
-const RECENT_KEEP_MS = 7 * 24 * 3600 * 1000; // simpan semakan terperinci 7 hari
+const RECENT_KEEP_MS = 2 * 24 * 3600 * 1000; // simpan semakan terperinci 2 hari
 const DAILY_KEEP = 120;                       // simpan ringkasan harian 120 hari
 const INCIDENT_KEEP = 300;
 
